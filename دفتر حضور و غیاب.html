@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دفتر حضور و غیاب</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Vazirmatn', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- هدر برنامه -->
+  <header class="bg-gradient-to-l from-indigo-600 to-blue-600 text-white shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl font-bold">
+          📋
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold">دفتر حضور و غیاب</h1>
+          <p class="text-xs text-blue-100">مدیریت سریع کلاس بدون نیاز به تایپ دستور</p>
+        </div>
+      </div>
+      <div id="studentCountBadge" class="bg-white/20 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">
+        ۰ دانش‌آموز
+      </div>
+    </div>
+  </header>
+
+  <!-- کانتینر اصلی -->
+  <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-1">
+
+    <!-- نوار دکمه‌های منوی اصلی -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+      <button onclick="switchTab('attendance')" id="tab-attendance"
+        class="tab-btn bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 text-sm sm:text-base">
+        <span>▶️</span>
+        <span>شروع حضور و غیاب</span>
+      </button>
+
+      <button onclick="switchTab('add')" id="tab-add"
+        class="tab-btn bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold py-3.5 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 text-sm sm:text-base">
+        <span>➕</span>
+        <span>افزودن دانش‌آموز</span>
+      </button>
+
+      <button onclick="switchTab('editAttendance')" id="tab-editAttendance"
+        class="tab-btn bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold py-3.5 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 text-sm sm:text-base">
+        <span>✏️</span>
+        <span>ویرایش حضور و غیاب</span>
+      </button>
+
+      <button onclick="switchTab('reports')" id="tab-reports"
+        class="tab-btn bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold py-3.5 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 text-sm sm:text-base">
+        <span>📊</span>
+        <span>مشاهده لیست‌ها</span>
+      </button>
+
+      <button onclick="switchTab('students')" id="tab-students"
+        class="tab-btn col-span-2 sm:col-span-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold py-3.5 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 text-sm sm:text-base">
+        <span>👥</span>
+        <span>ویرایش و حذف دانش‌آموزان</span>
+      </button>
+    </div>
+
+    <!-- پیام اعلان داخلی -->
+    <div id="toastBox" class="hidden mb-4 px-4 py-3 rounded-2xl text-sm font-semibold shadow-sm transition"></div>
+
+    <!-- بخش ۱: شروع حضور و غیاب -->
+    <section id="view-attendance" class="view-section bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+      <!-- مرحله انتخاب تاریخ -->
+      <div id="attendance-date-step" class="max-w-md mx-auto text-center py-4">
+        <h2 class="text-xl font-extrabold text-slate-800 mb-2">امروز چه تاریخی هستش؟</h2>
+        <p class="text-sm text-slate-500 mb-5">تاریخ جلسه را وارد کنید و دکمه «شروع» را بزنید.</p>
+
+        <input type="text" id="attendanceDateInput" placeholder="مثلاً 1405/09/12"
+          class="w-full text-center text-lg font-bold border-2 border-slate-200 focus:border-emerald-500 focus:outline-none rounded-2xl py-3 px-4 mb-4" />
+
+        <button onclick="startRollCall()"
+          class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-lg py-3.5 rounded-2xl shadow-md transition">
+          شروع حضور و غیاب
+        </button>
+      </div>
+
+      <!-- مرحله صدا زدن دانش‌آموزان -->
+      <div id="attendance-roll-step" class="hidden max-w-lg mx-auto text-center py-2">
+        <div class="flex items-center justify-between text-xs sm:text-sm text-slate-500 bg-slate-100 rounded-2xl px-4 py-2.5 mb-6">
+          <span>تاریخ: <strong id="rollDateLabel" class="text-slate-800"></strong></span>
+          <span>نفر <strong id="rollCounterLabel" class="text-indigo-600"></strong></span>
+        </div>
+
+        <div class="bg-gradient-to-b from-slate-50 to-white border border-slate-200 rounded-3xl p-6 sm:p-8 mb-6 shadow-inner">
+          <p class="text-xs text-slate-400 mb-2">دانش‌آموز فعلی:</p>
+          <h3 id="currentStudentName" class="text-2xl sm:text-3xl font-extrabold text-slate-900"></h3>
+        </div>
+
+        <!-- دکمه‌های حاضر، غایب، تاخیر -->
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-5">
+          <button onclick="markStudent('حاضر')"
+            class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-base sm:text-lg py-4 rounded-2xl shadow-md transition">
+            ✅ حاضر
+          </button>
+
+          <button onclick="markStudent('غایب')"
+            class="bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-extrabold text-base sm:text-lg py-4 rounded-2xl shadow-md transition">
+            ❌ غایب
+          </button>
+
+          <button onclick="markStudent('تاخیر')"
+            class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-base sm:text-lg py-4 rounded-2xl shadow-md transition">
+            ⏰ تاخیر
+          </button>
+        </div>
+
+        <button onclick="cancelRollCall()"
+          class="text-xs sm:text-sm text-slate-400 hover:text-slate-600 underline py-2">
+          انصراف و تغییر تاریخ
+        </button>
+      </div>
+
+      <!-- مرحله اتمام حضور و غیاب -->
+      <div id="attendance-done-step" class="hidden max-w-md mx-auto text-center py-6">
+        <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+          🎉
+        </div>
+        <h2 class="text-xl font-extrabold text-slate-800 mb-2">حضور و غیاب ثبت شد!</h2>
+        <p id="doneSummaryText" class="text-sm text-slate-500 mb-6"></p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <button onclick="resetAttendanceTab()"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-2xl transition">
+            حضور و غیاب جدید
+          </button>
+          <button onclick="goToReportForLastDate()"
+            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-6 rounded-2xl transition">
+            مشاهده لیست همین تاریخ
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- بخش ۲: افزودن دانش‌آموز -->
+    <section id="view-add" class="view-section hidden bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+      <div class="max-w-md mx-auto">
+        <h2 class="text-xl font-extrabold text-slate-800 mb-1 text-center">افزودن دانش‌آموز جدید</h2>
+        <p class="text-sm text-slate-500 mb-6 text-center">دانش‌آموزان به ترتیب حروف الفبا در دفتر مرتب می‌شوند.</p>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">نام دانش‌آموز</label>
+            <input type="text" id="firstNameInput" placeholder="مثلاً علی"
+              class="w-full border-2 border-slate-200 focus:border-indigo-500 focus:outline-none rounded-2xl py-3 px-4" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">نام خانوادگی دانش‌آموز</label>
+            <input type="text" id="lastNameInput" placeholder="مثلاً رضایی"
+              class="w-full border-2 border-slate-200 focus:border-indigo-500 focus:outline-none rounded-2xl py-3 px-4" />
+          </div>
+
+          <button onclick="addStudent()"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3.5 rounded-2xl shadow-md transition mt-2">
+            ثبت دانش‌آموز در دفتر
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- بخش ۳: ویرایش حضور و غیاب یک تاریخ -->
+    <section id="view-editAttendance" class="view-section hidden bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+      <div class="max-w-xl mx-auto">
+        <h2 class="text-xl font-extrabold text-slate-800 mb-2 text-center">ویرایش حضور و غیاب</h2>
+        <p class="text-sm text-slate-500 mb-5 text-center">تاریخ مورد نظر را وارد کنید تا دانش‌آموزان آن روز را ویرایش کنید.</p>
+
+        <div class="flex flex-col sm:flex-row gap-2 mb-6">
+          <input type="text" id="editAttDateInput" placeholder="تاریخ را وارد کنید (مثلاً 1405/09/12)"
+            class="flex-1 border-2 border-slate-200 focus:border-indigo-500 focus:outline-none rounded-2xl py-3 px-4 text-center sm:text-right" />
+          <button onclick="loadEditAttendance()"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-2xl transition">
+            نمایش لیست
+          </button>
+        </div>
+
+        <div id="editAttListContainer" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- بخش ۴: مشاهده لیست‌ها (کل، غایبین، تاخیر) -->
+    <section id="view-reports" class="view-section hidden bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+      <div class="max-w-xl mx-auto">
+        <h2 class="text-xl font-extrabold text-slate-800 mb-2 text-center">مشاهده لیست‌ها</h2>
+        <p class="text-sm text-slate-500 mb-5 text-center">تاریخ را وارد کنید و نوع لیست را انتخاب نمایید.</p>
+
+        <input type="text" id="reportDateInput" placeholder="تاریخ مورد نظر (مثلاً 1405/09/12)"
+          class="w-full border-2 border-slate-200 focus:border-indigo-500 focus:outline-none rounded-2xl py-3 px-4 text-center font-bold mb-4" />
+
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
+          <button onclick="showReport('all')"
+            class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-2 rounded-2xl text-xs sm:text-sm transition">
+            لیست حضور و غیاب
+          </button>
+          <button onclick="showReport('absent')"
+            class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-2 rounded-2xl text-xs sm:text-sm transition">
+            لیست غایبین
+          </button>
+          <button onclick="showReport('late')"
+            class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-2 rounded-2xl text-xs sm:text-sm transition">
+            لیست تاخیر
+          </button>
+        </div>
+
+        <div id="reportResultContainer" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- بخش ۵: ویرایش و حذف دانش‌آموزان -->
+    <section id="view-students" class="view-section hidden bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+      <div class="max-w-xl mx-auto">
+        <h2 class="text-xl font-extrabold text-slate-800 mb-2 text-center">مدیریت دانش‌آموزان</h2>
+        <p class="text-sm text-slate-500 mb-6 text-center">می‌توانید مشخصات دانش‌آموزان را ویرایش یا حذف کنید.</p>
+
+        <div id="studentsManageList" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- مودال ویرایش دانش‌آموز -->
+  <div id="editStudentModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="text-lg font-extrabold text-slate-800 mb-4">ویرایش مشخصات دانش‌آموز</h3>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">نام جدید</label>
+          <input type="text" id="modalFirstName" class="w-full border-2 border-slate-200 rounded-2xl py-2.5 px-4" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">نام خانوادگی جدید</label>
+          <input type="text" id="modalLastName" class="w-full border-2 border-slate-200 rounded-2xl py-2.5 px-4" />
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button onclick="saveEditedStudent()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-2xl">
+            ذخیره تغییرات
+          </button>
+          <button onclick="closeEditModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-2xl">
+            انصراف
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- مودال تایید حذف -->
+  <div id="deleteConfirmModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl text-center">
+      <div class="text-3xl mb-3">🗑️</div>
+      <h3 class="text-lg font-extrabold text-slate-800 mb-2">حذف دانش‌آموز</h3>
+      <p id="deleteConfirmText" class="text-sm text-slate-500 mb-5"></p>
+      <div class="flex gap-3">
+        <button onclick="confirmDeleteStudent()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-2xl">
+          بله، حذف شود
+        </button>
+        <button onclick="closeDeleteModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-2xl">
+          لغو
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // وضعیت برنامه در حافظه (همراه با چند دانش‌آموز نمونه برای تست سریع)
+    let students = [
+      { id: 1, firstName: "امیرعلی", lastName: "احمدی" },
+      { id: 2, firstName: "محمدرضا", lastName: "حسینی" },
+      { id: 3, firstName: "سارا", lastName: "کریمی" }
+    ];
+    let nextStudentId = 4;
+
+    // ساختار ثبت حضور و غیاب: { "1405/09/12": { 1: "حاضر", 2: "غایب" } }
+    let attendanceRecords = {};
+
+    // متغیرهای فرآیند حضور و غیاب
+    let activeRollDate = "";
+    let rollQueue = [];
+    let rollIndex = 0;
+
+    // متغیرهای مودال ویرایش و حذف
+    let editingStudentId = null;
+    let deletingStudentId = null;
+
+    function getSortedStudents() {
+      return [...students].sort((a, b) => {
+        const lastCmp = a.lastName.localeCompare(b.lastName, 'fa');
+        if (lastCmp !== 0) return lastCmp;
+        return a.firstName.localeCompare(b.firstName, 'fa');
+      });
+    }
+
+    function updateHeaderCount() {
+      document.getElementById("studentCountBadge").textContent = `${students.length} دانش‌آموز`;
+    }
+
+    function showToast(message, type = "success") {
+      const box = document.getElementById("toastBox");
+      box.className = "mb-4 px-4 py-3 rounded-2xl text-sm font-bold shadow-sm transition ";
+      if (type === "error") {
+        box.className += "bg-rose-100 text-rose-800 border border-rose-200";
+      } else {
+        box.className += "bg-emerald-100 text-emerald-800 border border-emerald-200";
+      }
+      box.textContent = message;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add("hidden");
+      }, 3000);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".view-section").forEach(sec => sec.classList.add("hidden"));
+      document.getElementById(`view-${tabName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.remove("bg-emerald-600", "hover:bg-emerald-700", "bg-indigo-600", "hover:bg-indigo-700", "text-white");
+        btn.classList.add("bg-white", "hover:bg-slate-50", "text-slate-700", "border", "border-slate-200");
+      });
+
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.remove("bg-white", "hover:bg-slate-50", "text-slate-700", "border", "border-slate-200");
+      if (tabName === "attendance") {
+        activeBtn.classList.add("bg-emerald-600", "hover:bg-emerald-700", "text-white");
+      } else {
+        activeBtn.classList.add("bg-indigo-600", "hover:bg-indigo-700", "text-white");
+      }
+
+      if (tabName === "students") {
+        renderManageStudents();
+      }
+    }
+
+    // ---------------- ۱. حضور و غیاب ----------------
+    function startRollCall() {
+      const dateVal = document.getElementById("attendanceDateInput").value.trim();
+      if (!dateVal) {
+        showToast("لطفاً ابتدا تاریخ امروز را وارد کنید.", "error");
+        return;
+      }
+      const sorted = getSortedStudents();
+      if (sorted.length === 0) {
+        showToast("هیچ دانش‌آموزی ثبت نشده است. ابتدا دانش‌آموز اضافه کنید.", "error");
+        return;
+      }
+
+      activeRollDate = dateVal;
+      rollQueue = sorted;
+      rollIndex = 0;
+      if (!attendanceRecords[activeRollDate]) {
+        attendanceRecords[activeRollDate] = {};
+      }
+
+      document.getElementById("attendance-date-step").classList.add("hidden");
+      document.getElementById("attendance-done-step").classList.add("hidden");
+      document.getElementById("attendance-roll-step").classList.remove("hidden");
+
+      renderCurrentRollStudent();
+    }
+
+    function renderCurrentRollStudent() {
+      if (rollIndex >= rollQueue.length) {
+        document.getElementById("attendance-roll-step").classList.add("hidden");
+        document.getElementById("attendance-done-step").classList.remove("hidden");
+        document.getElementById("doneSummaryText").textContent =
+          `وضعیت تمام ${rollQueue.length} دانش‌آموز برای تاریخ ${activeRollDate} ذخیره شد.`;
+        return;
+      }
+
+      const st = rollQueue[rollIndex];
+      document.getElementById("rollDateLabel").textContent = activeRollDate;
+      document.getElementById("rollCounterLabel").textContent = `${rollIndex + 1} از ${rollQueue.length}`;
+      document.getElementById("currentStudentName").textContent = `${st.firstName} ${st.lastName}`;
+    }
+
+    function markStudent(status) {
+      const st = rollQueue[rollIndex];
+      attendanceRecords[activeRollDate][st.id] = status;
+      showToast(`برای ${st.firstName} ${st.lastName} «${status}» ثبت شد.`);
+      rollIndex++;
+      renderCurrentRollStudent();
+    }
+
+    function cancelRollCall() {
+      resetAttendanceTab();
+    }
+
+    function resetAttendanceTab() {
+      document.getElementById("attendance-roll-step").classList.add("hidden");
+      document.getElementById("attendance-done-step").classList.add("hidden");
+      document.getElementById("attendance-date-step").classList.remove("hidden");
+    }
+
+    function goToReportForLastDate() {
+      document.getElementById("reportDateInput").value = activeRollDate;
+      switchTab("reports");
+      showReport("all");
+    }
+
+    // ---------------- ۲. افزودن دانش‌آموز ----------------
+    function addStudent() {
+      const fn = document.getElementById("firstNameInput").value.trim();
+      const ln = document.getElementById("lastNameInput").value.trim();
+      if (!fn || !ln) {
+        showToast("لطفاً نام و نام خانوادگی را کامل وارد کنید.", "error");
+        return;
+      }
+
+      students.push({
+        id: nextStudentId++,
+        firstName: fn,
+        lastName: ln
+      });
+
+      document.getElementById("firstNameInput").value = "";
+      document.getElementById("lastNameInput").value = "";
+      updateHeaderCount();
+      showToast(`تایید شد! «${fn} ${ln}» به دفتر اضافه شد.`);
+    }
+
+    // ---------------- ۳. ویرایش حضور و غیاب یک تاریخ ----------------
+    function loadEditAttendance() {
+      const dateVal = document.getElementById("editAttDateInput").value.trim();
+      const container = document.getElementById("editAttListContainer");
+      container.innerHTML = "";
+
+      if (!dateVal) {
+        showToast("لطفاً تاریخ را وارد کنید.", "error");
+        return;
+      }
+
+      const dayRecord = attendanceRecords[dateVal];
+      if (!dayRecord) {
+        container.innerHTML = `
+          <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-4 text-center font-bold text-sm">
+            این تاریخ حضور غیاب نشده است.
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = getSortedStudents();
+      sorted.forEach(st => {
+        const currentStatus = dayRecord[st.id] || "ثبت نشده";
+        const row = document.createElement("div");
+        row.className = "flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4";
+        row.innerHTML = `
+          <div>
+            <div class="font-extrabold text-slate-800">${st.firstName} ${st.lastName}</div>
+            <div class="text-xs text-slate-500 mt-0.5">وضعیت فعلی: <strong class="text-indigo-600">${currentStatus}</strong></div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="updateDayStatus('${dateVal}', ${st.id}, 'حاضر')"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold ${currentStatus === 'حاضر' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-emerald-50'}">
+              حاضر
+            </button>
+            <button onclick="updateDayStatus('${dateVal}', ${st.id}, 'غایب')"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold ${currentStatus === 'غایب' ? 'bg-rose-600 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-rose-50'}">
+              غایب
+            </button>
+            <button onclick="updateDayStatus('${dateVal}', ${st.id}, 'تاخیر')"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold ${currentStatus === 'تاخیر' ? 'bg-amber-500 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-amber-50'}">
+              تاخیر
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function updateDayStatus(dateVal, studentId, newStatus) {
+      if (!attendanceRecords[dateVal]) {
+        attendanceRecords[dateVal] = {};
+      }
+      attendanceRecords[dateVal][studentId] = newStatus;
+      showToast(`وضعیت به «${newStatus}» تغییر یافت.`);
+      loadEditAttendance();
+    }
+
+    // ---------------- ۴. مشاهده لیست‌ها ----------------
+    function showReport(mode) {
+      const dateVal = document.getElementById("reportDateInput").value.trim();
+      const container = document.getElementById("reportResultContainer");
+      container.innerHTML = "";
+
+      if (!dateVal) {
+        showToast("لطفاً تاریخ مورد نظر را وارد کنید.", "error");
+        return;
+      }
+
+      const dayRecord = attendanceRecords[dateVal];
+      if (!dayRecord) {
+        container.innerHTML = `
+          <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-4 text-center font-bold text-sm">
+            این تاریخ حضور غیاب نشده است.
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = getSortedStudents();
+      const filtered = sorted.filter(st => {
+        const status = dayRecord[st.id];
+        if (!status) return false;
+        if (mode === "absent") return status === "غایب";
+        if (mode === "late") return status === "تاخیر";
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        const emptyMsg = mode === "absent"
+          ? `در تاریخ ${dateVal} هیچ غایبی ثبت نشده است.`
+          : mode === "late"
+          ? `در تاریخ ${dateVal} هیچ تاخیر خورده‌ای ثبت نشده است.`
+          : `رکوردی برای تاریخ ${dateVal} یافت نشد.`;
+        container.innerHTML = `
+          <div class="bg-slate-50 border border-slate-200 text-slate-600 rounded-2xl p-4 text-center font-bold text-sm">
+            ${emptyMsg}
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(st => {
+        const status = dayRecord[st.id];
+        const badgeColor =
+          status === "حاضر" ? "bg-emerald-100 text-emerald-700" :
+          status === "غایب" ? "bg-rose-100 text-rose-700" :
+          "bg-amber-100 text-amber-700";
+
+        const item = document.createElement("div");
+        item.className = "flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3";
+        item.innerHTML = `
+          <span class="font-bold text-slate-800">${st.firstName} ${st.lastName}</span>
+          <span class="px-3 py-1 rounded-xl text-xs font-extrabold ${badgeColor}">${status}</span>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    // ---------------- ۵. مدیریت دانش‌آموزان (ویرایش و حذف) ----------------
+    function renderManageStudents() {
+      const container = document.getElementById("studentsManageList");
+      container.innerHTML = "";
+      const sorted = getSortedStudents();
+
+      if (sorted.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-50 border border-slate-200 text-slate-500 rounded-2xl p-6 text-center text-sm font-bold">
+            هنوز هیچ دانش‌آموزی در دفتر ثبت نشده است.
+          </div>
+        `;
+        return;
+      }
+
+      sorted.forEach(st => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl p-4";
+        row.innerHTML = `
+          <div class="font-extrabold text-slate-800">${st.firstName} ${st.lastName}</div>
+          <div class="flex gap-2">
+            <button onclick="openEditModal(${st.id})"
+              class="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold text-xs px-3.5 py-2 rounded-xl transition">
+              ویرایش
+            </button>
+            <button onclick="openDeleteModal(${st.id})"
+              class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs px-3.5 py-2 rounded-xl transition">
+              حذف
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function openEditModal(studentId) {
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+      editingStudentId = studentId;
+      document.getElementById("modalFirstName").value = st.firstName;
+      document.getElementById("modalLastName").value = st.lastName;
+      document.getElementById("editStudentModal").classList.remove("hidden");
+    }
+
+    function closeEditModal() {
+      editingStudentId = null;
+      document.getElementById("editStudentModal").classList.add("hidden");
+    }
+
+    function saveEditedStudent() {
+      const fn = document.getElementById("modalFirstName").value.trim();
+      const ln = document.getElementById("modalLastName").value.trim();
+      if (!fn || !ln) {
+        showToast("نام و نام خانوادگی نمی‌تواند خالی باشد.", "error");
+        return;
+      }
+      const st = students.find(s => s.id === editingStudentId);
+      if (st) {
+        st.firstName = fn;
+        st.lastName = ln;
+      }
+      closeEditModal();
+      renderManageStudents();
+      showToast("مشخصات دانش‌آموز ویرایش شد.");
+    }
+
+    function openDeleteModal(studentId) {
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+      deletingStudentId = studentId;
+      document.getElementById("deleteConfirmText").textContent =
+        `آیا مطمئن هستید که می‌خواهید «${st.firstName} ${st.lastName}» را حذف کنید؟`;
+      document.getElementById("deleteConfirmModal").classList.remove("hidden");
+    }
+
+    function closeDeleteModal() {
+      deletingStudentId = null;
+      document.getElementById("deleteConfirmModal").classList.add("hidden");
+    }
+
+    function confirmDeleteStudent() {
+      students = students.filter(s => s.id !== deletingStudentId);
+      Object.keys(attendanceRecords).forEach(dateKey => {
+        delete attendanceRecords[dateKey][deletingStudentId];
+      });
+      closeDeleteModal();
+      updateHeaderCount();
+      renderManageStudents();
+      showToast("دانش‌آموز با موفقیت حذف شد.");
+    }
+
+    // مقداردهی اولیه صفحه
+    window.onload = function () {
+      updateHeaderCount();
+      switchTab("attendance");
+    };
+  </script>
+</body>
+</html>
